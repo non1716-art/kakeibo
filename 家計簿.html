@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💰 家計簿</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4fa;
+    --surface: #ffffff;
+    --surface2: #f7f9fc;
+    --blue: #2563eb;
+    --blue-light: #3b82f6;
+    --cyan: #0ea5e9;
+    --cyan-light: #7dd3fc;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --border: #e2e8f0;
+    --shadow: 0 2px 12px rgba(37,99,235,0.08);
+    --shadow-lg: 0 8px 32px rgba(37,99,235,0.14);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* PC レイアウト：中央寄せ・最大幅制限 */
+  .header, .tab-bar {
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    left: 0; right: 0;
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    border-radius: 0 0 18px 18px;
+  }
+  .tab-bar {
+    border-radius: 18px 18px 0 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+  }
+  .page {
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 100%);
+    padding: 20px 20px 28px;
+    color: white;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(37,99,235,0.25);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 30px;
+    padding: 6px 14px;
+  }
+  .month-nav button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .month-nav span {
+    font-size: 15px;
+    font-weight: 600;
+    min-width: 100px;
+    text-align: center;
+  }
+  .header-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .summary-card {
+    background: rgba(255,255,255,0.15);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .summary-card .label { font-size: 10px; opacity: 0.85; margin-bottom: 3px; }
+  .summary-card .amount { font-size: 16px; font-weight: 700; font-family: 'DM Sans', sans-serif; }
+
+  /* Tab Bar */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    display: flex;
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.07);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-light);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: color 0.2s;
+  }
+  .tab-btn .icon { font-size: 22px; }
+  .tab-btn.active { color: var(--blue); }
+  .tab-btn.active .icon { filter: drop-shadow(0 0 4px rgba(37,99,235,0.4)); }
+
+  /* Pages */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* AI Receipt Section */
+  .ai-section {
+    background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+    border: 1.5px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .ai-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ai-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ai-btn {
+    background: white;
+    border: 1.5px solid #bfdbfe;
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blue);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .ai-btn:hover { background: #dbeafe; }
+  .ai-btn:active { transform: scale(0.97); }
+  #preview-img {
+    width: 100%;
+    max-height: 160px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    display: none;
+  }
+  .analyze-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+  .analyze-btn:hover { opacity: 0.9; }
+  .ai-status {
+    font-size: 12px;
+    color: var(--blue);
+    text-align: center;
+    padding: 6px;
+    display: none;
+  }
+  #file-input, #camera-input { display: none; }
+
+  /* Form */
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .type-btn {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    color: var(--text-muted);
+  }
+  .type-btn.active-expense {
+    border-color: var(--red);
+    background: var(--red-bg);
+    color: var(--red);
+  }
+  .type-btn.active-income {
+    border-color: var(--green);
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    display: block;
+  }
+  .form-input {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface2);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--blue); background: white; }
+  select.form-input { cursor: pointer; }
+
+  .payment-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .payment-btn {
+    padding: 10px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: white;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .payment-btn.active {
+    border-color: var(--green);
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+  }
+  .submit-btn:hover { opacity: 0.92; }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* List */
+  .record-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .record-item:last-child { border-bottom: none; }
+  .record-icon {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .record-icon.expense { background: var(--red-bg); }
+  .record-icon.income { background: var(--green-bg); }
+  .record-body { flex: 1; min-width: 0; }
+  .record-cat { font-size: 14px; font-weight: 600; color: var(--text); }
+  .record-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .record-amount { font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .record-amount.expense { color: var(--red); }
+  .record-amount.income { color: var(--green); }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-light);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 11px 13px 11px 38px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z'/%3E%3C/svg%3E") no-repeat 12px center;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  .search-input:focus { border-color: var(--blue); }
+
+  /* Chart */
+  .chart-container {
+    position: relative;
+    height: 220px;
+    margin: 10px 0;
+  }
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 180px;
+    padding: 0 4px;
+  }
+  .bar-group {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+  }
+  .bar {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    transition: height 0.5s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .bar.expense-bar { background: linear-gradient(180deg, #f87171, #ef4444); }
+  .bar.income-bar { background: linear-gradient(180deg, #4ade80, #16a34a); }
+  .bar-labels {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .bar-label {
+    flex: 1;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  /* Pie chart */
+  .category-list { margin-top: 10px; }
+  .category-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .category-row:last-child { border-bottom: none; }
+  .cat-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .cat-name { flex: 1; font-size: 13px; }
+  .cat-bar-bg {
+    width: 80px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .cat-bar-fill { height: 100%; border-radius: 3px; }
+  .cat-amount { font-size: 13px; font-weight: 700; font-family: 'DM Sans', sans-serif; color: var(--text); min-width: 70px; text-align: right; }
+
+  /* Budget */
+  .budget-item { margin-bottom: 14px; }
+  .budget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .budget-name { font-size: 14px; font-weight: 600; }
+  .budget-amounts { font-size: 12px; color: var(--text-muted); font-family: 'DM Sans', sans-serif; }
+  .budget-bar-bg {
+    height: 10px;
+    background: var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .budget-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+  .budget-bar-fill.ok { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+  .budget-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+  .budget-pct { font-size: 11px; margin-top: 3px; text-align: right; }
+
+  .budget-form {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .budget-form-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--text-muted); }
+  .budget-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+  .add-budget-btn {
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* API Key Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.6; }
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .modal-cancel {
+    padding: 11px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: white;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .modal-ok {
+    padding: 11px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 250;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 10px; }
+  .empty-state p { font-size: 14px; }
+
+  /* 経費・確定申告 */
+  .keihibox { background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 10px; }
+  .keihi-toggle-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .keihi-toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; }
+  .keihi-label { font-size: 14px; font-weight: 700; color: #92400e; }
+  .keihi-detail { margin-top: 10px; display: none; }
+  .keihi-detail.open { display: block; }
+  .bunri-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .bunri-row label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .bunri-input { width: 70px; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; text-align: right; }
+  .bunri-result { font-size: 13px; color: var(--blue); font-weight: 700; font-family: 'DM Sans', sans-serif; }
+  .kamoku-select { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; font-size: 13px; background: white; }
+  .keihi-badge { display: inline-block; background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; border: 1px solid #fcd34d; margin-left: 4px; vertical-align: middle; }
+  .keihi-badge.full { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+  .shinkoku-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .shinkoku-card { background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 1.5px solid #fcd34d; border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .shinkoku-card .s-label { font-size: 11px; color: #92400e; margin-bottom: 4px; }
+  .shinkoku-card .s-amount { font-size: 18px; font-weight: 700; color: #1e293b; font-family: 'DM Sans', sans-serif; }
+  .year-select-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .year-select-row select { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; font-size: 14px; }
+  .csv-btn { background: linear-gradient(135deg,#16a34a,#0d9488); color: white; border: none; border-radius: var(--radius-sm); padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .kamoku-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .kamoku-table th { background: var(--surface2); padding: 8px 10px; text-align: left; font-size: 11px; color: var(--text-muted); font-weight: 700; border-bottom: 1px solid var(--border); }
+  .kamoku-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .kamoku-table tr:last-child td { border-bottom: none; }
+  .kamoku-amount { font-family: 'DM Sans', sans-serif; font-weight: 700; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-top">
+    <h1>💰 家計簿</h1>
+    <button onclick="openBackupModal()" style="background:rgba(255,255,255,0.2);border:none;color:white;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">💾 バックアップ</button>
+    <button onclick="openApiModal()" style="background:rgba(255,255,255,0.2);border:none;color:white;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">⚙️ API設定</button>
+  </div>
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <span id="month-label"></span>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="header-summary" style="margin-top:14px;">
+    <div class="summary-card">
+      <div class="label">収入</div>
+      <div class="amount" id="hdr-income">¥0</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">支出</div>
+      <div class="amount" id="hdr-expense">¥0</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">残高</div>
+      <div class="amount" id="hdr-balance">¥0</div>
+    </div>
+  </div>
+</div>
+
+<!-- Pages -->
+<div id="page-input" class="page active">
+  <!-- AI Section -->
+  <div class="ai-section">
+    <div class="ai-title">✨ AIレシート解析</div>
+    <div class="ai-btn-row">
+      <button class="ai-btn" onclick="document.getElementById('camera-input').click()">📷 カメラで撮影</button>
+      <button class="ai-btn" onclick="document.getElementById('file-input').click()">🖼️ ファイルを選択</button>
+    </div>
+    <input type="file" id="camera-input" accept="image/*" capture="environment" onchange="handleImageSelect(this)">
+    <input type="file" id="file-input" accept="image/*" onchange="handleImageSelect(this)">
+    <img id="preview-img" alt="レシートプレビュー">
+    <button class="analyze-btn" id="analyze-btn" onclick="analyzeReceipt()">🤖 AIで解析する</button>
+    <div class="ai-status" id="ai-status">🔍 解析中...</div>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-title">📝 新しい記録</div>
+    <div class="type-toggle">
+      <button class="type-btn active-expense" id="btn-expense" onclick="setType('expense')">💸 支出</button>
+      <button class="type-btn" id="btn-income" onclick="setType('income')">💴 収入</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">日付</label>
+      <input type="date" class="form-input" id="f-date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">金額（円）</label>
+      <input type="number" class="form-input" id="f-amount" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">カテゴリ</label>
+      <select class="form-input" id="f-category">
+        <option value="">選択してください</option>
+        <optgroup label="支出">
+          <option>🛒 食費</option>
+          <option>🚃 交通費</option>
+          <option>🏠 家賃・住居</option>
+          <option>💡 水道・光熱費</option>
+          <option>👔 衣料・美容</option>
+          <option>🎭 娯楽・趣味</option>
+          <option>🧘 ヨガ・フィットネス</option>
+          <option>🏥 医療・健康</option>
+          <option>📚 教育・書籍</option>
+          <option>📱 通信費</option>
+          <option>🍽️ 外食</option>
+          <option>🎁 贈り物</option>
+          <option>📦 その他支出</option>
+        </optgroup>
+        <optgroup label="収入">
+          <option>💼 給与</option>
+          <option>💰 副業・フリーランス</option>
+          <option>🎂 お祝い</option>
+          <option>📈 投資・配当</option>
+          <option>📦 その他収入</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">店舗・摘要（任意）</label>
+      <input type="text" class="form-input" id="f-store" placeholder="例：スーパーマルエツ">
+    </div>
+    <div class="form-group">
+      <label class="form-label">支払い方法</label>
+      <div class="payment-toggle">
+        <button class="payment-btn active" id="pay-cash" onclick="setPayment('cash')">💴 現金</button>
+        <button class="payment-btn" id="pay-card" onclick="setPayment('card')">💳 キャッシュレス</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ（任意）</label>
+      <input type="text" class="form-input" id="f-memo" placeholder="メモを入力">
+    </div>
+    <div class="keihibox">
+      <div class="keihi-toggle-row" onclick="toggleKeihi()">
+        <input type="checkbox" id="f-keihi" onclick="event.stopPropagation();toggleKeihi()">
+        <span class="keihi-label">💼 経費として計上する</span>
+      </div>
+      <div class="keihi-detail" id="keihi-detail">
+        <select class="kamoku-select" id="f-kamoku">
+          <option value="">-- 勘定科目を選択 --</option>
+          <option value="旅費交通費">🚃 旅費交通費</option>
+          <option value="通信費">📱 通信費</option>
+          <option value="消耗品費">🛒 消耗品費</option>
+          <option value="新聞図書費">📚 新聞図書費</option>
+          <option value="接待交際費">🍽️ 接待交際費</option>
+          <option value="地代家賃">🏠 地代家賃</option>
+          <option value="水道光熱費">💡 水道光熱費</option>
+          <option value="広告宣伝費">📣 広告宣伝費</option>
+          <option value="外注工賃">👷 外注工賃</option>
+          <option value="雑費">📦 雑費</option>
+        </select>
+        <div class="bunri-row">
+          <label>按分率：</label>
+          <input type="number" class="bunri-input" id="f-bunri" value="100" min="1" max="100" oninput="updateBunri()">
+          <span>%</span>
+          <span class="bunri-result" id="bunri-result"></span>
+        </div>
+      </div>
+    </div>
+    <button class="submit-btn" onclick="addRecord()">＋ 追加する</button>
+  </div>
+</div>
+
+<div id="page-list" class="page">
+  <div class="card">
+    <input type="text" class="search-input" id="search-input" placeholder="検索..." oninput="renderList()">
+    <div id="record-list"></div>
+  </div>
+</div>
+
+<div id="page-stats" class="page">
+  <div class="card">
+    <div class="card-title">📊 月別推移（6ヶ月）</div>
+    <div class="bar-chart" id="bar-chart"></div>
+    <div class="bar-labels" id="bar-labels"></div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>支出</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#16a34a"></div>収入</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🗂️ カテゴリ別支出</div>
+    <div class="category-list" id="category-list"></div>
+  </div>
+</div>
+
+<div id="page-budget" class="page">
+  <div class="card">
+    <div class="card-title">🎯 予算管理</div>
+    <div id="budget-list"></div>
+    <div class="budget-form">
+      <div class="budget-form-title">予算を追加・更新</div>
+      <div class="budget-form-row">
+        <div>
+          <label class="form-label">カテゴリ</label>
+          <select class="form-input" id="b-cat" style="font-size:13px;padding:9px 10px;">
+            <option>🛒 食費</option>
+            <option>🚃 交通費</option>
+            <option>🏠 家賃・住居</option>
+            <option>💡 水道・光熱費</option>
+            <option>👔 衣料・美容</option>
+            <option>🎭 娯楽・趣味</option>
+            <option>🧘 ヨガ・フィットネス</option>
+            <option>🏥 医療・健康</option>
+            <option>📚 教育・書籍</option>
+            <option>📱 通信費</option>
+            <option>🍽️ 外食</option>
+            <option>📦 その他支出</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">予算額（円）</label>
+          <input type="number" class="form-input" id="b-amount" placeholder="30000" style="font-size:13px;padding:9px 10px;">
+        </div>
+        <button class="add-budget-btn" onclick="setBudget()">設定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-shinkoku" class="page">
+  <div class="card">
+    <div class="card-title">📋 確定申告サマリー</div>
+    <div class="year-select-row">
+      <select id="shinkoku-year" onchange="renderShinkoku()"></select>
+      <button class="csv-btn" onclick="downloadCSV()">📥 CSV出力</button>
+    </div>
+    <div class="shinkoku-summary" id="shinkoku-summary"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🗂️ 勘定科目別集計</div>
+    <div id="kamoku-table-wrap"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📄 経費一覧</div>
+    <div id="keihi-list-wrap"></div>
+  </div>
+</div>
+
+<!-- Tab Bar -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showPage('input', this)"><span class="icon">✏️</span>入力</button>
+  <button class="tab-btn" onclick="showPage('list', this)"><span class="icon">📋</span>一覧</button>
+  <button class="tab-btn" onclick="showPage('stats', this)"><span class="icon">📊</span>集計</button>
+  <button class="tab-btn" onclick="showPage('budget', this)"><span class="icon">🎯</span>予算</button>
+  <button class="tab-btn" onclick="showPage('shinkoku', this)"><span class="icon">📋</span>申告</button>
+</div>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="api-modal" style="display:none;">
+  <div class="modal">
+    <h3>🔑 Gemini APIキー設定</h3>
+    <p>レシート画像のAI解析にGemini APIキーが必要です。<br>Google AI Studioで取得したキーを入力してください。</p>
+    <label class="form-label">APIキー</label>
+    <input type="password" class="form-input" id="api-key-input" placeholder="AIzaSy...">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeApiModal()">キャンセル</button>
+      <button class="modal-ok" onclick="saveApiKey()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- バックアップ／復元モーダル -->
+<div class="modal-overlay" id="backup-modal" style="display:none;">
+  <div class="modal" style="max-width:340px;">
+    <h3>💾 データのバックアップ・復元</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">ファイルを新しくしてもデータを引き継げます。</p>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+      <button onclick="exportJSON()" style="background:var(--blue);color:white;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">
+        📥 JSONでエクスポート（バックアップ）
+      </button>
+      <button onclick="exportCSV()" style="background:var(--green);color:white;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">
+        📊 CSVでエクスポート（Excel用）
+      </button>
+      <label style="background:#f1f5f9;border:2px dashed var(--border);padding:12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;text-align:center;color:var(--text);">
+        📤 JSONをインポート（復元）
+        <input type="file" accept=".json" id="import-file-input" style="display:none;" onchange="importJSON(event)">
+      </label>
+    </div>
+
+    <p style="font-size:11px;color:var(--text-light);background:#f8fafc;padding:10px;border-radius:8px;line-height:1.7;">
+      💡 新しいHTMLファイルに切り替えるときは：<br>
+      ① 旧ファイルでJSONエクスポート<br>
+      ② 新ファイルを開いてJSONをインポート
+    </p>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button class="modal-cancel" onclick="closeBackupModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ゴミ箱案内モーダル -->
+<div class="modal-overlay" id="trash-modal" style="display:none;">
+  <div class="modal">
+    <h3>✅ 記録を追加しました！</h3>
+    <p id="trash-modal-msg"></p>
+    <p style="font-size:12px;color:var(--text-muted);background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px;line-height:1.8;">
+      📁 Macの場合：Finderでファイルを右クリック →「ゴミ箱に入れる」<br>
+      または選択して <strong>⌘ + Delete</strong> キー
+    </p>
+    <button class="modal-ok" style="width:100%;margin-top:14px;" onclick="closeTrashModal()">OK、わかりました</button>
+  </div>
+</div>
+
+<script>
+
+// ====== 勘定科目マッピング ======
+const KAMOKU_MAP = {
+  '🚃 交通費': '旅費交通費',
+  '📱 通信費': '通信費',
+  '🛒 食費': '消耗品費',
+  '📚 教育・書籍': '新聞図書費',
+  '🍽️ 外食': '接待交際費',
+  '🏠 家賃・住居': '地代家賃',
+  '💡 水道・光熱費': '水道光熱費',
+  '📦 その他支出': '雑費',
+};
+
+function toggleKeihi() {
+  const cb = document.getElementById('f-keihi');
+  const detail = document.getElementById('keihi-detail');
+  // チェックボックスのトグル（ラベルクリック時）
+  if(event.target !== cb) cb.checked = !cb.checked;
+  detail.className = 'keihi-detail' + (cb.checked ? ' open' : '');
+  if(cb.checked) {
+    updateBunri();
+    // カテゴリから勘定科目を自動推定
+    const cat = document.getElementById('f-category').value;
+    if(KAMOKU_MAP[cat]) document.getElementById('f-kamoku').value = KAMOKU_MAP[cat];
+  }
+}
+
+function updateBunri() {
+  const amount = parseInt(document.getElementById('f-amount').value) || 0;
+  const bunri = parseInt(document.getElementById('f-bunri').value) || 100;
+  const result = Math.round(amount * bunri / 100);
+  document.getElementById('bunri-result').textContent = result > 0 ? `→ 経費額 ¥${result.toLocaleString()}` : '';
+}
+
+// ====== 確定申告 ======
+function initShinkokuYear() {
+  const sel = document.getElementById('shinkoku-year');
+  const years = [...new Set(records.map(r => new Date(r.date).getFullYear()))];
+  if(!years.includes(new Date().getFullYear())) years.push(new Date().getFullYear());
+  years.sort((a,b)=>b-a);
+  sel.innerHTML = years.map(y=>`<option value="${y}">${y}年</option>`).join('');
+  renderShinkoku();
+}
+
+function renderShinkoku() {
+  const year = parseInt(document.getElementById('shinkoku-year').value);
+  const keihiRecs = records.filter(r => r.keihi && new Date(r.date).getFullYear() === year);
+  const incomeRecs = records.filter(r => r.type === 'income' && new Date(r.date).getFullYear() === year);
+
+  const totalIncome = incomeRecs.reduce((s,r) => s + r.amount, 0);
+  const totalKeihi = keihiRecs.reduce((s,r) => s + (r.keihiAmount || r.amount), 0);
+  const shotoku = totalIncome - totalKeihi;
+
+  document.getElementById('shinkoku-summary').innerHTML = `
+    <div class="shinkoku-card"><div class="s-label">年間収入</div><div class="s-amount">¥${totalIncome.toLocaleString()}</div></div>
+    <div class="shinkoku-card"><div class="s-label">経費合計</div><div class="s-amount">¥${totalKeihi.toLocaleString()}</div></div>
+    <div class="shinkoku-card"><div class="s-label">所得（概算）</div><div class="s-amount">¥${shotoku.toLocaleString()}</div></div>
+    <div class="shinkoku-card"><div class="s-label">経費件数</div><div class="s-amount">${keihiRecs.length}件</div></div>
+  `;
+
+  // 勘定科目別集計
+  const kamokuMap = {};
+  keihiRecs.forEach(r => {
+    const k = r.kamoku || '雑費';
+    kamokuMap[k] = (kamokuMap[k] || 0) + (r.keihiAmount || r.amount);
+  });
+  const kamokuWrap = document.getElementById('kamoku-table-wrap');
+  if(Object.keys(kamokuMap).length === 0) {
+    kamokuWrap.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>経費の記録がありません</p></div>';
+  } else {
+    const rows = Object.entries(kamokuMap).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+      `<tr><td>${k}</td><td class="kamoku-amount">¥${v.toLocaleString()}</td></tr>`
+    ).join('');
+    kamokuWrap.innerHTML = `<table class="kamoku-table"><thead><tr><th>勘定科目</th><th style="text-align:right">金額</th></tr></thead><tbody>${rows}<tr style="font-weight:700;background:#f8fafc"><td>合計</td><td class="kamoku-amount">¥${totalKeihi.toLocaleString()}</td></tr></tbody></table>`;
+  }
+
+  // 経費一覧
+  const listWrap = document.getElementById('keihi-list-wrap');
+  if(keihiRecs.length === 0) {
+    listWrap.innerHTML = '<div class="empty-state"><div class="icon">💼</div><p>入力タブで経費フラグをONにすると<br>ここに表示されます</p></div>';
+    return;
+  }
+  const sorted = [...keihiRecs].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  listWrap.innerHTML = sorted.map(r=>`
+    <div class="record-item">
+      <div class="record-body">
+        <div class="record-cat">${r.category} <span style="font-size:11px;color:var(--text-muted)">${r.kamoku||'勘定科目未設定'}</span></div>
+        <div class="record-sub">${r.date} ${r.store?'・'+r.store:''} ${r.bunri&&r.bunri<100?'按分'+r.bunri+'%':''}</div>
+      </div>
+      <div style="text-align:right">
+        ${r.bunri && r.bunri < 100 ? `<div style="font-size:11px;color:var(--text-muted);text-decoration:line-through">¥${r.amount.toLocaleString()}</div>` : ''}
+        <div class="record-amount expense">¥${(r.keihiAmount||r.amount).toLocaleString()}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function downloadCSV() {
+  const year = parseInt(document.getElementById('shinkoku-year').value);
+  const keihiRecs = records.filter(r => r.keihi && new Date(r.date).getFullYear() === year);
+  if(keihiRecs.length === 0) { showToast('⚠️ 経費の記録がありません'); return; }
+  const header = '日付,カテゴリ,勘定科目,店舗・摘要,金額,按分率,経費額,支払方法,メモ';
+  const rows = keihiRecs.sort((a,b)=>new Date(a.date)-new Date(b.date)).map(r =>
+    [r.date, r.category, r.kamoku||'', r.store||'', r.amount, (r.bunri||100)+'%', r.keihiAmount||r.amount, r.payment==='cash'?'現金':'キャッシュレス', r.memo||''].join(',')
+  );
+  const csv = '\uFEFF' + header + '\n' + rows.join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `経費_${year}年.csv`;
+  a.click();
+  showToast('✅ CSVをダウンロードしました');
+}
+
+// ====== DATA ======
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwKb4sIaUX6Am9FPilNiZSCVteGEErxU9OIDDUTZ_OEqmu5roVebn9fQGZBg9XiJ5E46g/exec';
+
+let records = JSON.parse(localStorage.getItem('kakeibo_records') || '[]');
+let budgets = JSON.parse(localStorage.getItem('kakeibo_budgets') || '{}');
+let apiKey = localStorage.getItem('kakeibo_api_key') || '';
+let currentType = 'expense';
+let currentPayment = 'cash';
+let currentYear, currentMonth;
+let selectedImageBase64 = null;
+let selectedFileName = null;
+
+// クラウド同期
+async function syncFromCloud() {
+  try {
+    showToast('🔄 データを同期中...');
+    const res = await fetch(GAS_URL + '?t=' + Date.now());
+    const data = await res.json();
+    if (data.records && data.records.length > 0) {
+      records = data.records.map(r => ({
+        ...r,
+        amount: Number(r.amount),
+        bunri: r.bunri ? Number(r.bunri) : null,
+        keihiAmount: r.keihiAmount ? Number(r.keihiAmount) : null,
+        keihi: r.keihi === true || r.keihi === 'true'
+      }));
+      localStorage.setItem('kakeibo_records', JSON.stringify(records));
+      updateAll();
+      showToast('✅ 同期完了');
+    } else {
+      showToast('✅ 同期完了（データなし）');
+    }
+  } catch(e) {
+    showToast('⚠️ 同期失敗（オフライン？）');
+  }
+}
+
+async function saveToCloud() {
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'save', records })
+    });
+  } catch(e) {
+    // オフライン時はローカルのみ保存
+  }
+}
+
+const CAT_COLORS = {
+  '🛒 食費': '#f87171', '🚃 交通費': '#fb923c', '🏠 家賃・住居': '#a78bfa',
+  '💡 水道・光熱費': '#60a5fa', '👔 衣料・美容': '#f472b6', '🎭 娯楽・趣味': '#34d399', '🧘 ヨガ・フィットネス': '#a78bfa',
+  '🏥 医療・健康': '#4ade80', '📚 教育・書籍': '#fbbf24', '📱 通信費': '#818cf8',
+  '🍽️ 外食': '#f97316', '🎁 贈り物': '#ec4899', '📦 その他支出': '#94a3b8',
+  '💼 給与': '#22c55e', '💰 副業・フリーランス': '#10b981', '🎂 お祝い': '#f59e0b',
+  '📈 投資・配当': '#06b6d4', '📦 その他収入': '#64748b',
+};
+
+// ====== INIT ======
+(function init() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  document.getElementById('f-date').value = now.toISOString().slice(0,10);
+  document.getElementById('f-amount').addEventListener('input', ()=>{ if(document.getElementById('f-keihi').checked) updateBunri(); });
+  document.getElementById('f-category').addEventListener('change', ()=>{ if(document.getElementById('f-keihi').checked){ const cat=document.getElementById('f-category').value; if(KAMOKU_MAP[cat]) document.getElementById('f-kamoku').value=KAMOKU_MAP[cat]; } });
+  if (apiKey) document.getElementById('api-key-input').value = apiKey;
+  updateAll();
+  syncFromCloud(); // 起動時にクラウドから読み込む
+})();
+
+// ====== MONTH NAV ======
+function changeMonth(d) {
+  currentMonth += d;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  updateAll();
+}
+function updateAll() {
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('month-label').textContent = `${currentYear}年 ${months[currentMonth]}`;
+  updateHeader();
+  renderList();
+  renderStats();
+  renderBudget();
+}
+function getMonthRecords(y, m) {
+  return records.filter(r => {
+    const d = new Date(r.date);
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
+}
+function updateHeader() {
+  const recs = getMonthRecords(currentYear, currentMonth);
+  const income = recs.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+  const expense = recs.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+  document.getElementById('hdr-income').textContent = '¥'+income.toLocaleString();
+  document.getElementById('hdr-expense').textContent = '¥'+expense.toLocaleString();
+  document.getElementById('hdr-balance').textContent = '¥'+(income-expense).toLocaleString();
+}
+
+// ====== TABS ======
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='stats') renderStats();
+  if(name==='budget') renderBudget();
+  if(name==='shinkoku') { initShinkokuYear(); }
+}
+
+// ====== FORM ======
+function setType(t) {
+  currentType = t;
+  document.getElementById('btn-expense').className = 'type-btn' + (t==='expense'?' active-expense':'');
+  document.getElementById('btn-income').className = 'type-btn' + (t==='income'?' active-income':'');
+}
+function setPayment(p) {
+  currentPayment = p;
+  document.getElementById('pay-cash').className = 'payment-btn' + (p==='cash'?' active':'');
+  document.getElementById('pay-card').className = 'payment-btn' + (p==='card'?' active':'');
+}
+function addRecord() {
+  const date = document.getElementById('f-date').value;
+  const amount = parseInt(document.getElementById('f-amount').value);
+  const category = document.getElementById('f-category').value;
+  const store = document.getElementById('f-store').value.trim();
+  const memo = document.getElementById('f-memo').value.trim();
+  if(!date || !amount || amount <= 0 || !category) { showToast('⚠️ 日付・金額・カテゴリを入力してください'); return; }
+  const keihiChecked = document.getElementById('f-keihi').checked;
+  const kamoku = keihiChecked ? document.getElementById('f-kamoku').value : null;
+  const bunri = keihiChecked ? parseInt(document.getElementById('f-bunri').value)||100 : null;
+  const keihiAmount = keihiChecked ? Math.round(amount * (bunri||100) / 100) : null;
+  records.push({ id: Date.now(), date, amount, category, store, memo, type: currentType, payment: currentPayment, receiptFile: selectedFileName || null, keihi: keihiChecked, kamoku, bunri, keihiAmount });
+  save();
+  document.getElementById('f-amount').value = '';
+  document.getElementById('f-store').value = '';
+  document.getElementById('f-memo').value = '';
+  document.getElementById('f-category').value = '';
+  document.getElementById('f-keihi').checked = false;
+  document.getElementById('keihi-detail').className = 'keihi-detail';
+  document.getElementById('f-bunri').value = 100;
+  document.getElementById('bunri-result').textContent = '';
+
+  // レシート画像の後処理案内
+  if(selectedFileName) {
+    showTrashNotice(selectedFileName);
+    selectedFileName = null;
+    selectedImageBase64 = null;
+    document.getElementById('preview-img').style.display = 'none';
+    document.getElementById('analyze-btn').style.display = 'none';
+  } else {
+    showToast('✅ 記録を追加しました');
+  }
+  updateAll();
+}
+function deleteRecord(id) {
+  if(!confirm('この記録を削除しますか？')) return;
+  records = records.filter(r=>r.id!==id);
+  save();
+  updateAll();
+}
+function save() {
+  localStorage.setItem('kakeibo_records', JSON.stringify(records));
+  saveToCloud();
+}
+
+// ====== LIST ======
+function renderList() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const recs = getMonthRecords(currentYear, currentMonth)
+    .filter(r => !search || r.category.toLowerCase().includes(search) || (r.store||'').toLowerCase().includes(search) || (r.memo||'').toLowerCase().includes(search))
+    .sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const el = document.getElementById('record-list');
+  if(recs.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>この月の記録はありません</p></div>';
+    return;
+  }
+  el.innerHTML = recs.map(r => `
+    <div class="record-item">
+      <div class="record-icon ${r.type}">
+        <span>${r.category.split(' ')[0]}</span>
+      </div>
+      <div class="record-body">
+        <div class="record-cat">${r.category.split(' ').slice(1).join(' ')||r.category}${r.keihi?`<span class='keihi-badge ${r.bunri&&r.bunri<100?'':'full'}'>${r.bunri&&r.bunri<100?'按分'+r.bunri+'%':'経費'}</span>`:''}</div>
+        <div class="record-sub">${r.date} ${r.store?'・'+r.store:''} ${r.payment==='cash'?'💴':'💳'}${r.receiptFile ? ' 📎 '+r.receiptFile : ''}</div>
+      </div>
+      <div class="record-amount ${r.type}">${r.type==='expense'?'-':'+'} ¥${r.amount.toLocaleString()}</div>
+      <button class="delete-btn" onclick="deleteRecord(${r.id})">×</button>
+    </div>
+  `).join('');
+}
+
+// ====== STATS ======
+function renderStats() {
+  // 6-month bar chart
+  const chart = document.getElementById('bar-chart');
+  const labels = document.getElementById('bar-labels');
+  const months = [];
+  for(let i=5;i>=0;i--) {
+    let m = currentMonth - i, y = currentYear;
+    if(m<0){m+=12;y--;}
+    months.push({y,m});
+  }
+  const maxVal = Math.max(...months.map(({y,m})=>{
+    const recs = getMonthRecords(y,m);
+    return Math.max(
+      recs.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0),
+      recs.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0)
+    );
+  }), 1);
+  const monthNames = ['1','2','3','4','5','6','7','8','9','10','11','12'];
+  chart.innerHTML = months.map(({y,m})=>{
+    const recs = getMonthRecords(y,m);
+    const exp = recs.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+    const inc = recs.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+    const eh = Math.round((exp/maxVal)*160);
+    const ih = Math.round((inc/maxVal)*160);
+    return `<div class="bar-group">
+      <div class="bar expense-bar" style="height:${eh}px" title="支出:¥${exp.toLocaleString()}"></div>
+      <div class="bar income-bar" style="height:${ih}px" title="収入:¥${inc.toLocaleString()}"></div>
+    </div>`;
+  }).join('');
+  labels.innerHTML = months.map(({m})=>`<div class="bar-label">${monthNames[m]}月</div>`).join('');
+
+  // Category breakdown
+  const recs = getMonthRecords(currentYear, currentMonth).filter(r=>r.type==='expense');
+  const catMap = {};
+  recs.forEach(r=>{ catMap[r.category]=(catMap[r.category]||0)+r.amount; });
+  const total = Object.values(catMap).reduce((s,v)=>s+v,0)||1;
+  const sorted = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+  const catEl = document.getElementById('category-list');
+  if(sorted.length===0){
+    catEl.innerHTML='<div class="empty-state"><div class="icon">📊</div><p>支出データがありません</p></div>';
+    return;
+  }
+  catEl.innerHTML = sorted.map(([cat,amt])=>`
+    <div class="category-row">
+      <div class="cat-dot" style="background:${CAT_COLORS[cat]||'#94a3b8'}"></div>
+      <div class="cat-name">${cat}</div>
+      <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${(amt/total*100).toFixed(1)}%;background:${CAT_COLORS[cat]||'#94a3b8'}"></div></div>
+      <div class="cat-amount">¥${amt.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ====== BUDGET ======
+function setBudget() {
+  const cat = document.getElementById('b-cat').value;
+  const amt = parseInt(document.getElementById('b-amount').value);
+  if(!amt || amt<=0){ showToast('⚠️ 金額を入力してください'); return; }
+  budgets[cat] = amt;
+  localStorage.setItem('kakeibo_budgets', JSON.stringify(budgets));
+  document.getElementById('b-amount').value = '';
+  renderBudget();
+  showToast('✅ 予算を設定しました');
+}
+function renderBudget() {
+  const el = document.getElementById('budget-list');
+  if(Object.keys(budgets).length===0){
+    el.innerHTML='<div class="empty-state"><div class="icon">🎯</div><p>下のフォームから予算を設定できます</p></div>';
+    return;
+  }
+  const recs = getMonthRecords(currentYear, currentMonth).filter(r=>r.type==='expense');
+  el.innerHTML = Object.entries(budgets).map(([cat,budget])=>{
+    const spent = recs.filter(r=>r.category===cat).reduce((s,r)=>s+r.amount,0);
+    const pct = Math.min(Math.round(spent/budget*100),100);
+    const over = spent > budget;
+    return `<div class="budget-item">
+      <div class="budget-header">
+        <span class="budget-name">${cat}</span>
+        <span class="budget-amounts">¥${spent.toLocaleString()} / ¥${budget.toLocaleString()}</span>
+      </div>
+      <div class="budget-bar-bg">
+        <div class="budget-bar-fill ${over?'warn':'ok'}" style="width:${pct}%"></div>
+      </div>
+      <div class="budget-pct" style="color:${over?'#ef4444':'#64748b'}">${pct}%${over?' ⚠️ 超過':''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ====== AI RECEIPT ======
+function handleImageSelect(input) {
+  const file = input.files[0];
+  if(!file) return;
+  selectedFileName = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('preview-img');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    selectedImageBase64 = e.target.result.split(',')[1];
+    const btn = document.getElementById('analyze-btn');
+    btn.style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+}
+async function analyzeReceipt() {
+  if(!apiKey){ openApiModal(); return; }
+  if(!selectedImageBase64){ showToast('⚠️ 画像を選択してください'); return; }
+  const btn = document.getElementById('analyze-btn');
+  const status = document.getElementById('ai-status');
+  btn.style.display = 'none';
+  status.style.display = 'block';
+  status.textContent = '🔍 AIがレシートを解析中...';
+  try {
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        contents:[{parts:[
+          {inline_data:{mime_type:'image/jpeg',data:selectedImageBase64}},
+          {text:`このレシート画像を解析して、以下の情報をJSONで返してください。必ずJSONのみ返してください。
+{
+  "date": "YYYY-MM-DD形式の日付（不明なら今日の日付）",
+  "amount": 合計金額（数値のみ）,
+  "store": "店舗名",
+  "category": "以下から最も適切なもの: 🛒 食費, 🚃 交通費, 🏠 家賃・住居, 💡 水道・光熱費, 👔 衣料・美容, 🎭 娯楽・趣味, 🧘 ヨガ・フィットネス, 🏥 医療・健康, 📚 教育・書籍, 📱 通信費, 🍽️ 外食, 🎁 贈り物, 📦 その他支出"
+}`}
+        ]}]}
+      )
+    });
+    const data = await resp.json();
+    if(data.error) throw new Error(data.error.message);
+    const text = data.candidates[0].content.parts[0].text;
+    const json = JSON.parse(text.replace(/```json|```/g,'').trim());
+    document.getElementById('f-date').value = json.date || new Date().toISOString().slice(0,10);
+    document.getElementById('f-amount').value = json.amount || '';
+    document.getElementById('f-store').value = json.store || '';
+    if(json.category) document.getElementById('f-category').value = json.category;
+    setType('expense');
+    status.textContent = '✅ 解析完了！内容を確認してください';
+    showToast('✅ レシートの解析が完了しました');
+    setTimeout(()=>{ status.style.display='none'; btn.style.display='flex'; },3000);
+  } catch(err) {
+    console.error(err);
+    status.textContent = '❌ エラー: ' + err.message;
+    status.style.color = '#ef4444';
+    setTimeout(()=>{ status.style.display='none'; btn.style.display='flex'; status.style.color=''; },4000);
+  }
+}
+
+// ====== API KEY MODAL ======
+function openApiModal() {
+  document.getElementById('api-modal').style.display='flex';
+  document.getElementById('api-key-input').value = apiKey;
+}
+function closeApiModal() { document.getElementById('api-modal').style.display='none'; }
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if(!key){ showToast('⚠️ APIキーを入力してください'); return; }
+  apiKey = key;
+  localStorage.setItem('kakeibo_api_key', key);
+  closeApiModal();
+  showToast('✅ APIキーを保存しました');
+}
+
+// ====== BACKUP / RESTORE ======
+function openBackupModal() {
+  document.getElementById('backup-modal').style.display = 'flex';
+}
+function closeBackupModal() {
+  document.getElementById('backup-modal').style.display = 'none';
+}
+
+function exportJSON() {
+  const data = { records, budgets, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `kakeibo_backup_${dateStr}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✅ JSONをエクスポートしました');
+}
+
+function exportCSV() {
+  const header = '日付,種別,カテゴリ,金額,メモ';
+  const rows = records.map(r =>
+    [r.date, r.type==='income'?'収入':'支出', r.category, r.amount, (r.memo||'').replace(/,/g,'、')].join(',')
+  );
+  const csv = '\uFEFF' + [header, ...rows].join('\n'); // BOM付きでExcel対応
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `kakeibo_${dateStr}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✅ CSVをエクスポートしました');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.records || !Array.isArray(data.records)) throw new Error('形式が正しくありません');
+      const existingCount = records.length;
+      // 重複しないIDのみ追加
+      const existingIds = new Set(records.map(r => r.id));
+      const newRecords = data.records.filter(r => !existingIds.has(r.id));
+      records = [...records, ...newRecords];
+      localStorage.setItem('kakeibo_records', JSON.stringify(records));
+      if (data.budgets) {
+        budgets = { ...data.budgets, ...budgets }; // 既存予算を優先
+        localStorage.setItem('kakeibo_budgets', JSON.stringify(budgets));
+      }
+      closeBackupModal();
+      renderRecords();
+      renderBudget();
+      showToast(`✅ ${newRecords.length}件をインポートしました（重複スキップ: ${data.records.length - newRecords.length}件）`);
+    } catch(err) {
+      showToast('❌ インポート失敗: ' + err.message, true);
+    }
+    event.target.value = ''; // reset input
+  };
+  reader.readAsText(file);
+}
+
+// ====== TOAST ======
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function showTrashNotice(fileName) {
+  document.getElementById('trash-modal-msg').innerHTML =
+    `レシート画像「<strong>${fileName}</strong>」はもう家計簿に取り込み済みです。<br>Downloadsフォルダから削除してOKです！`;
+  document.getElementById('trash-modal').style.display = 'flex';
+}
+function closeTrashModal() {
+  document.getElementById('trash-modal').style.display = 'none';
+}
+</script>
+</body>
+</html>
